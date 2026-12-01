@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { sitePath } from '../lib/site-path';
 
 export default function HomeBackground() {
   const heroRef = useRef(null);
@@ -113,12 +114,20 @@ export default function HomeBackground() {
   }, []);
 
   return (
-    <div className={`hero${loaded ? ' hero--loaded' : ''}`} ref={heroRef} aria-hidden="true">
-      <img src="/home-background.png" alt="" className="hero-base" fetchPriority="high" draggable={false} />
+    <div
+      className={`hero${loaded ? ' hero--loaded' : ''}`}
+      ref={heroRef}
+      aria-hidden="true"
+      style={{
+        '--home-subject-image': `url("${sitePath('/home-subject.png')}")`,
+        '--home-background-image': `url("${sitePath('/home-background.png')}")`,
+      }}
+    >
+      <img src={sitePath('/home-background.png')} alt="" className="hero-base" fetchPriority="high" draggable={false} />
       <div className="hero-subject">
-        <img ref={subjectRef} src="/home-subject.png" alt="" draggable={false} />
-        <img src="/home-subject.png" alt="" className="hero-subject__slice hero-subject__slice--top" draggable={false} />
-        <img src="/home-subject.png" alt="" className="hero-subject__slice hero-subject__slice--bottom" draggable={false} />
+        <img ref={subjectRef} src={sitePath('/home-subject.png')} alt="" draggable={false} />
+        <img src={sitePath('/home-subject.png')} alt="" className="hero-subject__slice hero-subject__slice--top" draggable={false} />
+        <img src={sitePath('/home-subject.png')} alt="" className="hero-subject__slice hero-subject__slice--bottom" draggable={false} />
       </div>
     </div>
   );

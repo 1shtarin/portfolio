@@ -1,6 +1,8 @@
-﻿// Keep related pieces together and preserve the requested editorial order.
+import { sitePath } from '../../lib/site-path';
+
+// Keep related pieces together and preserve the requested editorial order.
 const image = (id, width, height, alt, description) => ({
-  id, src: `/portfolio/${id}.webp`, width, height, alt, description,
+  id, src: sitePath(`/portfolio/${id}.webp`), width, height, alt, description,
 });
 
 export const projects = [
@@ -20,7 +22,7 @@ export const projects = [
   },
   {
     id: 'keycap', title: 'Exploded Keycap Animation', shortTitle: 'Keycap',
-    pieces: [{ id: '0keycap', src: '/portfolio/0keycap.gif', width: 598, height: 1078, alt: 'Exploded keycap animation', description: 'Exploded keycap modelled and animated in Blender (Blender)' }],
+    pieces: [{ id: '0keycap', src: sitePath('/portfolio/0keycap.gif'), width: 598, height: 1078, alt: 'Exploded keycap animation', description: 'Exploded keycap modelled and animated in Blender (Blender)' }],
   },
   {
     id: 'guitar-shop', title: 'Guitar Shop', shortTitle: 'Guitar Shop', layout: 'drawing',

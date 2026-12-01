@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import ScrambleText from '../../components/ScrambleText';
+import { sitePath } from '../../lib/site-path';
 import { projects } from './projects';
 import styles from './projects.module.css';
 export const metadata = { title: 'Projects — Kaixin Elliot Zhou' };
@@ -17,7 +18,7 @@ export default function Projects() {
                 <div className={`thumb ${styles.cover}`}>
                   {p.featured ? (
                     <div className="homebound-cover">
-                      <img src="/homebound-background.jpg" alt="" />
+                      <img src={sitePath('/homebound-background.jpg')} alt="" />
                       <strong>Homebound</strong>
                       <span className="homebound-cover__event">[ Hack The Valley 11 Winner ]</span>
                     </div>

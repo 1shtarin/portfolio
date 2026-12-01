@@ -1,4 +1,5 @@
 import ScrambleText from '../../components/ScrambleText';
+import { sitePath } from '../../lib/site-path';
 export const metadata = { title: 'About — Kaixin Elliot Zhou' };
 
 const contacts = [
@@ -20,7 +21,7 @@ export default function About() {
         <span className="about-particle about-particle--six" />
       </div>
       <div className="headshot" data-parallax="0.1">
-        <img src="/IMG_1114.jpeg" alt="Kaixin" width={2161} height={2679} />
+        <img src={sitePath('/IMG_1114.jpeg')} alt="Kaixin" width={2161} height={2679} />
       </div>
       <section data-parallax="-0.025">
         <p className="body">Oh , Hey !</p>

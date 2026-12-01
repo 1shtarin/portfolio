@@ -121,7 +121,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .hero { position: absolute; inset: 0; overflow: hidden; background: #fff; }
 .hero::before, .hero::after {
   content: ''; position: absolute; inset: -48px; z-index: 1;
-  background-image: url('/home-subject.png'), url('/home-background.png');
+  background-image: var(--home-subject-image), var(--home-background-image);
   background-position: center; background-size: cover; background-repeat: no-repeat;
   opacity: 0; pointer-events: none;
 }

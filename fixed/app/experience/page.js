@@ -1,4 +1,5 @@
 import ScrambleText from '../../components/ScrambleText';
+import { sitePath } from '../../lib/site-path';
 export const metadata = { title: 'Experience | Kaixin Elliot Zhou' };
 
 
@@ -54,7 +55,7 @@ export default function Experience() {
         ))}
       </div>
       <div className="experience-footer">
-        <a className="resume-link" href="/resume.pdf" target="_blank" rel="noreferrer">View resume PDF</a>
+        <a className="resume-link" href={sitePath('/resume.pdf')} target="_blank" rel="noreferrer">View resume PDF</a>
       </div>
     </main>
   );

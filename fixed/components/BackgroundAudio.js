@@ -2,6 +2,7 @@
 
 import { useContext, useEffect, useRef, useState } from 'react';
 import { IntroReadyContext } from './HomeIntro';
+import { sitePath } from '../lib/site-path';
 
 export default function BackgroundAudio() {
   const ready = useContext(IntroReadyContext);
@@ -12,7 +13,7 @@ export default function BackgroundAudio() {
   useEffect(() => {
     const audio = new Audio();
     audio.preload = 'metadata';
-    audio.src = '/backgorundfaudio.mp3';
+    audio.src = sitePath('/backgorundfaudio.mp3');
     audio.loop = true;
     audio.volume = 0.4;
     audioRef.current = audio;

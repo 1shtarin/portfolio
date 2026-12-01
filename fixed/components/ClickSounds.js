@@ -2,9 +2,11 @@
 
 import { useEffect } from 'react';
 
+import { sitePath } from '../lib/site-path';
+
 export default function ClickSounds() {
   useEffect(() => {
-    const navigation = new Audio('/Capskako.wav');
+    const navigation = new Audio(sitePath('/Capskako.wav'));
     navigation.preload = 'auto';
     const play = event => {
       if (!(event.target instanceof Element)) return;
