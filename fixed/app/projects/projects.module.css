@@ -1,0 +1,63 @@
+.tvFrame {
+  display: block;
+  --tv-shell: #edf5ff;
+  --tv-shade: #ccdef7;
+  min-width: 0;
+  padding: 10px 13px 0;
+  border: 2px solid var(--blue);
+  border-radius: 12px 12px 9px 9px;
+  color: var(--blue);
+  background: var(--tv-shell);
+  box-shadow: inset 4px 4px 0 var(--w), inset -5px -5px 0 var(--tv-shade), 4px 5px 0 #1233ff24;
+}
+
+.topTrim {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 2px 8px;
+  font: 6px/1 monospace;
+  letter-spacing: .3em;
+}
+
+.bezel {
+  padding: 7px;
+  overflow: hidden;
+  border: 1px solid var(--blue);
+  border-radius: 20px;
+  background: var(--tv-shade);
+  box-shadow: inset 2px 2px 0 #b5ccef;
+}
+
+.tvFrame .cover {
+  border: 0;
+  border-radius: 13px;
+}
+
+.bottomTrim {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 1px;
+  gap: 12px;
+}
+
+.openPrompt { margin-right: auto; font: 10px/1.5 monospace; }
+.openPrompt > span { margin-left: 12px; }
+.tvFrame:focus-visible { outline: 3px solid var(--blue); outline-offset: 5px; }
+
+.powerLight {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.speaker {
+  width: 48px;
+  height: 17px;
+  background: repeating-linear-gradient(90deg, #8cabe0 0 1px, transparent 1px 4px);
+}
+
+@media (max-width: 600px) {
+  .tvFrame { padding: 8px 8px 0; }
+}
