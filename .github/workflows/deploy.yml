@@ -17,11 +17,20 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      NEXT_PUBLIC_BASE_PATH: /portfolio
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Configure GitHub Pages base path
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repository_name="${GITHUB_REPOSITORY#*/}"
+          custom_domain="$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '.cname // ""')"
+          if [ -n "$custom_domain" ] || [ "$repository_name" = "${GITHUB_REPOSITORY_OWNER}.github.io" ]; then
+            echo "NEXT_PUBLIC_BASE_PATH=" >> "$GITHUB_ENV"
+          else
+            echo "NEXT_PUBLIC_BASE_PATH=/${repository_name}" >> "$GITHUB_ENV"
+          fi
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
