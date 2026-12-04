@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import ASCIIText from '../src/component/ASCIIText';
 import AsciiReveal from './AsciiReveal';
@@ -14,7 +14,6 @@ export default function HomeIntro({ children }) {
   const isHome = pathname === '/';
   const [step, setStep] = useState(0);
   const [phase, setPhase] = useState(() => isHome ? 'checking' : 'done');
-  const continueRef = useRef(null);
   const active = isHome && phase !== 'done';
   const finish = useCallback(() => setPhase('done'), []);
 
@@ -23,15 +22,8 @@ export default function HomeIntro({ children }) {
     // A full refresh creates a new instance and plays the Home intro again.
     if (!isHome) { setPhase('done'); return; }
     if (phase !== 'checking') return;
-    const mobile = navigator.userAgentData?.mobile ||
-      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-      window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-    setPhase(mobile ? 'caution' : 'greeting');
+    setPhase('greeting');
   }, [isHome, phase]);
-
-  useEffect(() => {
-    if (active && phase === 'caution') continueRef.current?.focus();
-  }, [active, phase]);
 
   useEffect(() => {
     if (!active || phase !== 'greeting') return;
@@ -57,14 +49,7 @@ export default function HomeIntro({ children }) {
       </div>
       {active && (
         <div className={`home-intro${phase === 'leaving' ? ' home-intro--leaving' : ''}`}>
-          {phase === 'caution' ? (
-            <div className="home-intro__caution" role="dialog" aria-modal="true" aria-labelledby="mobile-caution" onKeyDown={event => {
-              if (event.key === 'Tab') { event.preventDefault(); continueRef.current?.focus(); }
-            }}>
-              <p id="mobile-caution"><span>Caution: This website is best viewed </span><span>on desktop, continue anyway?</span></p>
-              <button ref={continueRef} onClick={() => setPhase('greeting')}>Continue</button>
-            </div>
-          ) : phase === 'leaving' ? <AsciiReveal onComplete={finish} /> : phase === 'greeting' ? (
+          {phase === 'leaving' ? <AsciiReveal onComplete={finish} /> : phase === 'greeting' ? (
           <div className="home-intro__visual" aria-hidden="true">
             <ASCIIText
               text={MESSAGES[step]}
