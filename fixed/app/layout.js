@@ -8,6 +8,7 @@ import ScrollParallax from '../components/ScrollParallax';
 import ClickSounds from '../components/ClickSounds';
 import BackgroundAudio from '../components/BackgroundAudio';
 import './globals.css';
+import './scroll-home.css';
 
 const bodyFont = Space_Grotesk({ subsets: ['latin'], variable: '--font', display: 'swap' });
 const pixelFont = Press_Start_2P({ weight: '400', subsets: ['latin'], variable: '--font-name', display: 'swap' });

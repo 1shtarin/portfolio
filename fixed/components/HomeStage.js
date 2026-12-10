@@ -7,7 +7,7 @@ export default function HomeStage({ children }) {
   const ready = useContext(IntroReadyContext);
 
   return (
-    <main className={`stage home-stage${ready ? ' home-stage--ready' : ''}`}>
+    <section id="home" aria-label="Welcome" className={`stage home-stage${ready ? ' home-stage--ready' : ''}`}>
       {children}
       <div className="home-flair" aria-hidden="true">
         <div className="home-orbit home-orbit--outer" />
@@ -24,6 +24,6 @@ export default function HomeStage({ children }) {
           </div>
         </div>
       </div>
-    </main>
+    </section>
   );
 }
