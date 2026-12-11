@@ -15,14 +15,6 @@ export default function HomeStage({ children }) {
         <div className="home-cross home-cross--one">+</div>
         <div className="home-cross home-cross--two">+</div>
         <div className="home-cross home-cross--three">+</div>
-        <div className="home-topline"><i /> HELLO WORLD ...</div>
-        <div className="home-marquee">
-          <div className="home-marquee__track">
-            {[0, 1].map(copy => (
-              <span key={copy}>ILLUSTRATION + GRAPHIC DESIGN/BRANDING + UI/UX DESIGN + CODING +&nbsp;</span>
-            ))}
-          </div>
-        </div>
       </div>
     </section>
   );

@@ -14,7 +14,6 @@ export default function Home() {
       <Projects embedded />
       <Experience embedded />
       <About embedded />
-      <footer className="scroll-footer"><a href="#home">Back to the beginning ↑</a><span>Kaixin Elliot Zhou</span></footer>
     </ScrollHome>
   );
 }

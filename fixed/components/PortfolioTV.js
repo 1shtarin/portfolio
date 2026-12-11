@@ -8,7 +8,10 @@ import styles from '../app/portfolio/portfolio.module.css';
 
 export default function PortfolioTV() {
   const [channel, setChannel] = useState(0);
+  const [pieceIndex, setPieceIndex] = useState(0);
   const project = projects[channel];
+  const piece = project.pieces[pieceIndex];
+  const changeChannel = index => { setChannel(index); setPieceIndex(0); };
 
   return (
     <section id="portfolio" className="scroll-portfolio">
@@ -18,26 +21,29 @@ export default function PortfolioTV() {
       </header>
       <div className={`${styles.television} scroll-tv`} data-character-cover>
         <div className={styles.antenna} aria-hidden="true"><span /><span /></div>
-        <div className={styles.tvBody}>
-          <div className={styles.screenBezel}>
+        <div className={`${styles.tvBody} tv-body`}>
+          <div className={`${styles.screenBezel} tv-bezel`}>
             <div className={`${styles.screen} scroll-tv-screen`}>
-              <div key={project.id} className="tv-channel" id="tv-channel" role="tabpanel" aria-labelledby={`channel-${project.id}`}>
+              <div key={`${project.id}-${pieceIndex}`} className="tv-channel" id="tv-channel" role="tabpanel" aria-labelledby={`channel-${project.id}`}>
                 <h3>{project.title}</h3>
-                <a href={project.pieces[0].src} target="_blank" rel="noreferrer" aria-label={`Enlarge ${project.title}`}>
-                  <img src={project.pieces[0].src} alt={project.pieces[0].alt} width={project.pieces[0].width} height={project.pieces[0].height} loading="lazy" />
+                <a className="tv-artwork" href={piece.src} target="_blank" rel="noreferrer" aria-label={`Enlarge ${piece.alt}`}>
+                  <img src={piece.src} alt={piece.alt} width={piece.width} height={piece.height} />
                 </a>
-                <p>{project.pieces[0].description}</p>
-                <Link className="tv-view-work" href={`/portfolio/#${project.id}`}>Explore this work <span>↗</span></Link>
+                <p>{piece.description || project.pieces[0].description}</p>
+                <div className="tv-screen-controls">
+                  <Link className="tv-view-work" href={`/portfolio/#${project.id}`}>Explore this work ↗</Link>
+                  {project.pieces.length > 1 && <div className="tv-piece-controls" aria-label="Artwork in this channel"><button onClick={() => setPieceIndex((pieceIndex - 1 + project.pieces.length) % project.pieces.length)} aria-label="Previous artwork">←</button><span aria-live="polite">{pieceIndex + 1} / {project.pieces.length}</span><button onClick={() => setPieceIndex((pieceIndex + 1) % project.pieces.length)} aria-label="Next artwork">→</button></div>}
+                </div>
               </div>
             </div>
           </div>
-          <aside className={styles.tuner} aria-label="TV channels">
-            <div className={styles.tunerInner}>
+          <aside className={`${styles.tuner} tv-tuner`} aria-label="TV channels">
+            <div className={`${styles.tunerInner} tv-tuner-inner`}>
               <span className={styles.channelReadout} aria-hidden="true">{String(channel + 1).padStart(2, '0')}</span>
-              <button className={styles.dial} onClick={() => setChannel((channel + 1) % projects.length)} aria-label="Next portfolio channel" style={{ '--dial-turn': `${channel * 40 - 35}deg` }}><span /></button>
+              <button className={styles.dial} onClick={() => changeChannel((channel + 1) % projects.length)} aria-label="Next portfolio channel" style={{ '--dial-turn': `${channel * 40 - 35}deg` }}><span /></button>
               <div className="tv-channels" role="tablist" aria-label="Selected work" aria-orientation="vertical">
                 {projects.map((item, index) => (
-                  <button key={item.id} id={`channel-${item.id}`} role="tab" aria-selected={channel === index} aria-controls="tv-channel" tabIndex={channel === index ? 0 : -1} onClick={() => setChannel(index)} onKeyDown={event => {
+                  <button key={item.id} id={`channel-${item.id}`} role="tab" aria-selected={channel === index} aria-controls="tv-channel" tabIndex={channel === index ? 0 : -1} onClick={() => changeChannel(index)} onKeyDown={event => {
                     let next = index;
                     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = (index + 1) % projects.length;
                     else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = (index - 1 + projects.length) % projects.length;
@@ -45,7 +51,7 @@ export default function PortfolioTV() {
                     else if (event.key === 'End') next = projects.length - 1;
                     else return;
                     event.preventDefault();
-                    setChannel(next);
+                    changeChannel(next);
                     document.getElementById(`channel-${projects[next].id}`)?.focus();
                   }}><span>{String(index + 1).padStart(2, '0')}</span>{item.shortTitle}</button>
                 ))}

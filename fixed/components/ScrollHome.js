@@ -3,6 +3,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { IntroReadyContext } from './HomeIntro';
 import { sitePath } from '../lib/site-path';
+import usePageScroll from './usePageScroll';
 
 const sections = ['Portfolio', 'Projects', 'Experience', 'About'];
 
@@ -18,6 +19,7 @@ export default function ScrollHome({ children }) {
   const [compact, setCompact] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState('');
+  usePageScroll(rootRef, ready);
 
   useEffect(() => {
     if (!ready) return;
@@ -25,6 +27,8 @@ export default function ScrollHome({ children }) {
     const art = artRef.current;
     const subject = subjectRef.current;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const desktop = window.matchMedia('(min-width: 900px) and (min-height: 650px)');
+    const pages = [...root.querySelectorAll(':scope > section')];
     let frame = 0;
     let hoverTimer;
     let hovering = false;
@@ -32,6 +36,10 @@ export default function ScrollHome({ children }) {
     let pointer;
     let mask;
     let stops = [];
+    let panX = 0, panY = 0, targetX = 0, targetY = 0;
+    let previousScroll = window.scrollY;
+    let velocity = 0;
+    let lastFrame = 0;
 
     const cancelHover = () => {
       clearTimeout(hoverTimer);
@@ -68,50 +76,65 @@ export default function ScrollHome({ children }) {
       mask = context.getImageData(0, 0, 800, 450);
     };
     const measure = () => {
-      stops = ['home', ...sections.map(name => name.toLowerCase())].map(id => document.getElementById(id).offsetTop);
+      stops = pages.map(page => page.offsetTop);
       schedule();
     };
-    const update = () => {
+    const update = now => {
       frame = 0;
+      const elapsed = Math.min(32, now - lastFrame || 16.7);
+      lastFrame = now;
+      const ease = 1 - Math.exp(-elapsed / 110);
+      panX += (targetX - panX) * ease;
+      panY += (targetY - panY) * ease;
       const scroll = window.scrollY;
+      velocity += ((scroll - previousScroll) - velocity) * .2;
+      previousScroll = scroll;
       const width = window.innerWidth;
       const height = window.innerHeight;
       const mobile = width < 761;
       const poses = mobile
-        ? [[.5, .48, .8], [.05, .46, .85], [.9, 1.14, 1.8], [1.15, .72, .85], [.03, 1.05, 1.6]]
-        : [[.5, .48, 1.15], [.08, .5, 1.15], [.88, 1.22, 2.8], [1.04, .72, .92], [.08, 1.2, 2.4]];
+        ? [[.5, .48, .8], [.05, .46, .85], [.9, 1.45, 1.8], [1.36, .8, .85], [.03, 1.5, 1.6]]
+        : [[.5, .48, 1.15], [.08, .5, 1.15], [.9, 1.55, 2.8], [1.36, .8, .92], [.05, 1.43, 2.3]];
       let index = 0;
       while (index < stops.length - 1 && scroll >= stops[index + 1]) index++;
       const next = Math.min(index + 1, stops.length - 1);
       let progress = next === index ? 0 : Math.max(0, Math.min(1, (scroll - stops[index]) / (stops[next] - stops[index])));
       progress = motion.matches ? (progress > .5 ? 1 : 0) : progress * progress * (3 - 2 * progress);
       const pose = poses[index].map((value, axis) => value + (poses[next][axis] - value) * progress);
-      art.style.transform = `translate3d(${pose[0] * width}px, ${pose[1] * height}px, 0) translate(-50%, -50%) scale(${pose[2]})`;
+      const depthX = motion.matches ? 0 : panX;
+      const depthY = motion.matches ? 0 : panY;
+      art.style.transform = `translate3d(${pose[0] * width + depthX * 18}px, ${pose[1] * height + depthY * 14 - (motion.matches ? 0 : Math.max(-25, Math.min(25, velocity)))}px, 0) translate(-50%, -50%) scale(${pose[2]})`;
+      root.style.setProperty('--content-x', `${depthX * 5}px`);
+      root.style.setProperty('--content-y', `${depthY * 4}px`);
+      pages.forEach((page, pageIndex) => {
+        const distance = (scroll - stops[pageIndex]) / height;
+        page.style.setProperty('--page-parallax', `${motion.matches ? 0 : Math.max(-50, Math.min(50, distance * 70))}px`);
+        page.style.opacity = desktop.matches && !motion.matches ? Math.max(0, 1 - Math.abs(distance) * 1.65) : 1;
+      });
       setCompact(scroll >= stops[1] - height * .2);
       const current = stops.findLastIndex(top => scroll + height * .35 >= top);
       setActive(current > 0 ? sections[current - 1].toLowerCase() : '');
       checkHover();
+      if (Math.abs(targetX - panX) + Math.abs(targetY - panY) > .001 || Math.abs(velocity) > .1) schedule();
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     const move = event => {
       if (event.pointerType === 'touch') return;
       pointer = { x: event.clientX, y: event.clientY };
+      targetX = -(event.clientX / window.innerWidth * 2 - 1);
+      targetY = -(event.clientY / window.innerHeight * 2 - 1);
       hintRef.current.style.left = `${Math.min(pointer.x + 18, window.innerWidth - 150)}px`;
       hintRef.current.style.top = `${Math.min(pointer.y + 22, window.innerHeight - 50)}px`;
       checkHover();
+      schedule();
     };
-    const leave = () => { pointer = null; cancelHover(); dismissed = false; };
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('scroll-revealed');
-        observer.unobserve(entry.target);
-      });
-    }, { threshold: .08 });
-    root.querySelectorAll('.scroll-portfolio-heading, .scroll-tv, .cell, .experience-entry, .about-copy, .headshot').forEach(element => {
-      element.classList.add('scroll-reveal');
-      observer.observe(element);
-    });
+    const leave = () => { pointer = null; targetX = targetY = 0; cancelHover(); dismissed = false; schedule(); };
+    const tap = event => {
+      if (event.pointerType !== 'touch') return;
+      pointer = { x: event.clientX, y: event.clientY };
+      checkHover();
+      if (hovering) { cancelHover(); dismissed = true; dialogRef.current.showModal(); }
+    };
     const resize = new ResizeObserver(measure);
     resize.observe(root);
     subject.addEventListener('load', readMask);
@@ -119,6 +142,7 @@ export default function ScrollHome({ children }) {
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', measure);
     window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', tap);
     window.addEventListener('blur', leave);
     document.documentElement.addEventListener('pointerleave', leave);
     motion.addEventListener('change', schedule);
@@ -126,12 +150,12 @@ export default function ScrollHome({ children }) {
     return () => {
       cancelAnimationFrame(frame);
       cancelHover();
-      observer.disconnect();
       resize.disconnect();
       subject.removeEventListener('load', readMask);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', measure);
       window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', tap);
       window.removeEventListener('blur', leave);
       document.documentElement.removeEventListener('pointerleave', leave);
       motion.removeEventListener('change', schedule);
@@ -175,17 +199,21 @@ export default function ScrollHome({ children }) {
           {sections.map((name, index) => <a key={name} href={`#${name.toLowerCase()}`} aria-current={active === name.toLowerCase() ? 'location' : undefined} onClick={() => { setMenuOpen(false); if (compact) menuRef.current.focus(); }}><span>0{index + 1}</span>{name}</a>)}
         </div>
       </nav>
+      <div className="scroll-overlays" aria-hidden="true">
+        <div className="home-topline"><i /> HELLO WORLD ...</div>
+        <div className="home-marquee"><div className="home-marquee__track">{[0, 1].map(copy => <span key={copy}>ILLUSTRATION + GRAPHIC DESIGN/BRANDING + UI/UX DESIGN + CODING +&nbsp;</span>)}</div></div>
+      </div>
+      <div className="page-jump-glitch" aria-hidden="true" />
       {children}
-      <button className="character-about" onClick={() => dialogRef.current.showModal()}>About me <span>↗</span></button>
+      <button className="sr-only character-keyboard" onClick={() => dialogRef.current.showModal()}>Open About popup</button>
       <div ref={hintRef} className="character-hint" aria-hidden="true">Meet Kaixin <span /></div>
       <dialog ref={dialogRef} className="about-window" aria-labelledby="about-window-title" onClick={event => { if (event.target === event.currentTarget) closeAbout(); }}>
         <div className="about-window-shell">
           <header className="about-window-titlebar"><span>✳ about_me.exe</span><button autoFocus onClick={closeAbout} aria-label="Close About me">×</button></header>
           <div className="about-window-body">
             <img src={sitePath('/IMG_1114.jpeg')} alt="Kaixin outdoors in autumn" width="2161" height="2679" loading="lazy" />
-            <div><p className="about-window-hello">Oh, hey!</p><h2 id="about-window-title">I’m Kaixin <span>(˶&gt;⩊&lt;˶)</span></h2><p>Artist, designer, and builder studying Architectural Studies and computer science at the University of Toronto.</p><p>I’ve loved making things since I was eight. These days, that means illustration, visual identities, 3D worlds, and little things for the web.</p><a href="#about" onClick={closeAbout}>A little more about me ↗</a></div>
+            <div><h2 id="about-window-title">I’m Kaixin <span>(˶&gt;⩊&lt;˶)</span></h2><p>I’m a student at the University of Toronto, pursuing my Bachelors of Art in Architectural Studies, with a minor in computer science. Click below for more!</p><a href="#about" onClick={closeAbout}>More about me ↗</a></div>
           </div>
-          <footer><span>● Nice to meet you.</span><a href="mailto:zhoukxe@gmail.com">Say hello ↗</a></footer>
         </div>
       </dialog>
     </main>
