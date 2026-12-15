@@ -5,14 +5,13 @@ import { projects } from './projects';
 import styles from './projects.module.css';
 export const metadata = { title: 'Projects — Kaixin Elliot Zhou' };
 
-export default function Projects({ embedded = false }) {
-  const Tag = embedded ? 'section' : 'main';
+export default function Projects() {
   return (
-    <Tag id={embedded ? 'projects' : undefined} className="page projects">
-      <ScrambleText as={embedded ? 'h2' : 'h1'} className="display" data-parallax="-0.08">Projects</ScrambleText>
+    <main className="page projects">
+      <ScrambleText as="h1" className="display" data-parallax="-0.08">Projects</ScrambleText>
       <div className="grid">
         {projects.map((p) => (
-          <article key={p.title} className="cell" data-character-cover data-parallax="0.035">
+          <article key={p.title} className="cell" data-parallax="0.035">
             <Link href={`/projects/${p.slug}`} className={styles.tvFrame} aria-label={`Read about ${p.title}`}>
               <div className={styles.topTrim} aria-hidden="true"><span>● ● ●</span></div>
               <div className={styles.bezel}>
@@ -43,6 +42,6 @@ export default function Projects({ embedded = false }) {
           </article>
         ))}
       </div>
-    </Tag>
+    </main>
   );
 }

@@ -18,10 +18,9 @@ const experiences = [
   ] },
 ];
 
-export default function Experience({ embedded = false }) {
-  const Tag = embedded ? 'section' : 'main';
+export default function Experience() {
   return (
-    <Tag id={embedded ? 'experience' : undefined} className="page experience" data-character-cover>
+    <main className="page experience">
        <div className="about-particles" aria-hidden="true">
         <span className="about-particle about-particle--one">+</span>
         <span className="about-particle about-particle--two" />
@@ -32,7 +31,7 @@ export default function Experience({ embedded = false }) {
         <span className="about-particle about-particle--five">+</span>
         </div>
       <header className="experience-header">
-        <ScrambleText as={embedded ? 'h2' : 'h1'} className="display">Experience</ScrambleText>
+        <ScrambleText as="h1" className="display">Experience</ScrambleText>
         <p className="experience-intro">Various relevant professional and volunteer experiences</p>
       </header>
       <div className="experience-list">
@@ -58,6 +57,6 @@ export default function Experience({ embedded = false }) {
       <div className="experience-footer">
         <a className="resume-link" href={sitePath('/resume.pdf')} target="_blank" rel="noreferrer">View resume PDF</a>
       </div>
-    </Tag>
+    </main>
   );
 }

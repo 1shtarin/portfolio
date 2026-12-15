@@ -9,22 +9,9 @@ const contacts = [
   ['GitHub', 'github.com/1shtarin', 'https://github.com/1shtarin'],
 ];
 
-export default function About({ embedded = false }) {
-  const Tag = embedded ? 'section' : 'main';
-  const contactList = (
-    <ul className="contacts" data-character-cover>
-      {contacts.map(([k, v, href]) => (
-        <li key={k}>
-          <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
-            <small>{k}</small>
-            <span>{v}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
+export default function About() {
   return (
-    <Tag id={embedded ? 'about' : undefined} className="page about">
+    <main className="page about">
       <div className="about-particles" aria-hidden="true">
         <span className="about-particle about-particle--one">+</span>
         <span className="about-particle about-particle--two" />
@@ -33,12 +20,12 @@ export default function About({ embedded = false }) {
         <span className="about-particle about-particle--five">+</span>
         <span className="about-particle about-particle--six" />
       </div>
-      <div className="headshot" data-character-cover data-parallax="0.1">
+      <div className="headshot" data-parallax="0.1">
         <img src={sitePath('/IMG_1114.jpeg')} alt="Kaixin" width={2161} height={2679} />
       </div>
-      <section className="about-copy" data-character-cover data-parallax="-0.025">
+      <section data-parallax="-0.025">
         <p className="body">Oh , Hey !</p>
-        <ScrambleText as={embedded ? 'h2' : 'h1'} className="display">I’m Kaixin (˶&gt;⩊&lt;˶)</ScrambleText>
+        <ScrambleText as="h1" className="display">I’m Kaixin (˶&gt;⩊&lt;˶)</ScrambleText>
         <p className="body">
           I’m a student at the University of Toronto, pursuing my Bachelors of Art in Architectural
           Studies, with a minor in computer science! I began studying traditional illustration and
@@ -57,9 +44,17 @@ export default function About({ embedded = false }) {
           <strong>Languages:</strong> HTML, CSS, JavaScript, Typescript
         </p>
         <p className="body">Contact me below !</p>
-        {!embedded && contactList}
+        <ul className="contacts">
+          {contacts.map(([k, v, href]) => (
+            <li key={k}>
+              <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
+                <small>{k}</small>
+                <span>{v}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
-      {embedded && contactList}
-    </Tag>
+    </main>
   );
 }

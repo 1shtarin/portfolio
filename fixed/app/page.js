@@ -1,19 +1,25 @@
+import Link from 'next/link';
+import HomeBackground from '../components/HomeBackground';
 import HomeName from '../components/HomeName';
 import HomeStage from '../components/HomeStage';
-import ScrollHome from '../components/ScrollHome';
-import PortfolioTV from '../components/PortfolioTV';
-import Projects from './projects/page';
-import Experience from './experience/page';
-import About from './about/page';
+
+const corners = [
+  { href: '/about', label: 'About', pos: 'tl' },
+  { href: '/portfolio', label: 'Portfolio', pos: 'tr' },
+  { href: '/projects', label: 'Projects', pos: 'bl' },
+  { href: '/experience', label: 'Experience', pos: 'br' },
+];
 
 export default function Home() {
   return (
-    <ScrollHome>
-      <HomeStage><HomeName /></HomeStage>
-      <PortfolioTV />
-      <Projects embedded />
-      <Experience embedded />
-      <About embedded />
-    </ScrollHome>
+    <HomeStage>
+      <HomeBackground />
+      <HomeName />
+      {corners.map((c) => (
+        <Link key={c.href} href={c.href} className={`corner ${c.pos}`}>
+          <span>{c.label}</span>
+        </Link>
+      ))}
+    </HomeStage>
   );
 }
