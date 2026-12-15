@@ -7,6 +7,10 @@ const image = (id, width, height, alt, description) => ({
 
 export const projects = [
   {
+    id: 'homebound', title: 'HomeBound Demo', shortTitle: 'HomeBound', layout: 'homebound',
+    category: 'UI/UX · Front-end development', pieces: [],
+  },
+  {
     id: 'utmun', title: 'Logo Set for UTMUN.ORG', shortTitle: 'UTMUN', layout: 'identity', url: 'http://utmun.org',
     pieces: [
       image('1utmunbrandshowcase', 1515, 940, 'UTMUN website showcasing the committee logos', '30+ logos designed and brought to life for the University of Toronto Model United Nations Conference. (Figma, Adobe Illustrator, Adobe Photoshop, Procreate)'),

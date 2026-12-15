@@ -2,7 +2,7 @@ import Portfolio from './Portfolio';
 
 export const metadata = {
   title: 'Portfolio — Kaixin Elliot Zhou',
-  description: 'Selected branding, illustration, 3D modeling, and animation, with a look at the process behind the work.',
+  description: 'A scrolling showcase of interface design, branding, illustration, and 3D, beginning with HomeBound.',
 };
 
 export default Portfolio;

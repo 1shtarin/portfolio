@@ -61,7 +61,7 @@ export default function PageFade({ children }) {
       if (pathname !== '/' && !reduced) {
         const selector = 'h1, h2, h3, h4, h5, h6, p, li, a, button, .experience-number';
         const targets = Array.from(content.querySelectorAll(selector))
-          .filter(element => !element.parentElement.closest(selector));
+          .filter(element => !element.closest('[data-own-entrances]') && !element.parentElement.closest(selector));
         const animateText = (element, index) => {
           textAnimations.push(element.animate([
             { opacity: 0, transform: 'translateY(-10px)' },

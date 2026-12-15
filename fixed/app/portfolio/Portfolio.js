@@ -1,92 +1,216 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import ScrambleText from '../../components/ScrambleText';
+import { useEffect, useRef, useState } from 'react';
 import { projects } from './projects';
+import HomeboundShowcase, { HomeboundCover } from './HomeboundShowcase';
 import styles from './portfolio.module.css';
 
 const pad = value => String(value).padStart(2, '0');
+const clamp = value => Math.max(0, Math.min(1, value));
+const ease = value => value * value * (3 - 2 * value);
 
-function Piece({ piece, eager }) {
-  return (
-    <figure className={styles.piece}>
-        <a className={styles.imageLink} href={piece.src} target="_blank" rel="noreferrer" aria-label={`View ${piece.alt} at full size (opens in a new tab)`}>
-          <img className={styles.artwork} src={piece.src} alt={piece.alt} width={piece.width} height={piece.height} loading={eager ? 'eager' : 'lazy'} />
-          <span className={styles.enlarge} aria-hidden="true">Full size ↗</span>
-        </a>
-      {piece.description && <figcaption className={styles.caption}><p>{piece.description}</p></figcaption>}
-    </figure>
-  );
+function Piece({ piece }) {
+  return <figure className={styles.piece}>
+    <a data-reveal className={styles.imageLink} href={piece.src} target="_blank" rel="noreferrer"
+      aria-label={`View ${piece.alt} at full size (opens in a new tab)`}>
+      <img className={styles.artwork} src={piece.src} alt={piece.alt} width={piece.width} height={piece.height} loading="lazy" />
+      <span className={styles.enlarge} aria-hidden="true">Full size ↗</span>
+    </a>
+    {piece.description && <figcaption data-reveal className={styles.caption}>{piece.description}</figcaption>}
+  </figure>;
+}
+
+function Cover({ project }) {
+  if (project.id === 'homebound') return <HomeboundCover />;
+  return <div className={styles.coverArtwork}>
+    <img src={project.pieces[0].src} width={project.pieces[0].width} height={project.pieces[0].height}
+      alt="" loading="lazy" />
+    <span>{project.shortTitle}</span>
+  </div>;
 }
 
 export default function Portfolio() {
+  const rootRef = useRef(null);
+  const screenRef = useRef(null);
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(entries => {
-      const visible = entries.filter(entry => entry.isIntersecting);
-      if (visible.length) setCurrent(Number(visible[0].target.dataset.project));
-    }, { rootMargin: '-10% 0px -65% 0px', threshold: 0 });
-    document.querySelectorAll('[data-project]').forEach(section => observer.observe(section));
-    return () => observer.disconnect();
+    const root = rootRef.current;
+    const screen = screenRef.current;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const chapters = Array.from(root.querySelectorAll('[data-project]')).map(section => ({
+      section,
+      stage: section.querySelector('[data-stage]'),
+      display: section.querySelector('[data-display]'),
+      body: section.querySelector('[data-body]'),
+      cover: section.querySelector('[data-cover]'),
+      preview: section.querySelector('[data-preview]'),
+      assets: Array.from(section.querySelectorAll('[data-reveal]')),
+    }));
+    let frame = 0, measureFrame = 0, active = -1, bounds;
+    let videoVisible = false;
+    const video = root.querySelector('[data-demo]');
+
+    const update = () => {
+      frame = 0;
+      if (!bounds) return;
+      const reduced = motion.matches;
+      let selected = 0;
+      chapters.forEach((chapter, index) => {
+        const { section, stage, display, body, cover, preview, assets } = chapter;
+        const top = section.getBoundingClientRect().top;
+        if (top <= bounds.top + bounds.height * .5) selected = index;
+        if (reduced) return;
+        // Native document scrolling drives opening, reading, and closing in order.
+        const distance = Math.max(0, bounds.top - top);
+        const opening = ease(clamp(distance / chapter.open));
+        const closing = ease(clamp((distance - chapter.open - chapter.read) / chapter.close));
+        const expansion = opening * (1 - closing);
+        const travel = Math.min(chapter.travel, Math.max(0, distance - chapter.open));
+        const compactWidth = bounds.width * (bounds.width < 600 ? .64 : .39);
+        const compactHeight = Math.min(bounds.height * .42, compactWidth * .76);
+        const x = index % 2 ? bounds.width * .07 : bounds.width - compactWidth - bounds.width * .06;
+        const y = bounds.height * .53;
+        const inset = 1 - expansion;
+        display.style.clipPath = `inset(${y * inset}px ${(bounds.width - x - compactWidth) * inset}px ${(bounds.height - y - compactHeight) * inset}px ${x * inset}px round ${24 * inset}px)`;
+        cover.style.left = `${(x + compactWidth / 2) * inset + bounds.width / 2 * expansion}px`;
+        cover.style.top = `${(y + compactHeight / 2) * inset + bounds.height / 2 * expansion}px`;
+        cover.style.width = `${compactWidth + (bounds.width * .6 - compactWidth) * expansion}px`;
+        cover.style.height = `${compactHeight + (bounds.height * .6 - compactHeight) * expansion}px`;
+        const contentOpacity = clamp((expansion - .55) / .45);
+        cover.style.opacity = String(1 - contentOpacity);
+        body.style.opacity = String(contentOpacity);
+        body.style.transform = `translate3d(0, ${-travel}px, 0)`;
+        body.inert = expansion < .98;
+        preview.style.opacity = String(1 - clamp(expansion * 2));
+        preview.inert = expansion > .05;
+        stage.dataset.phase = distance < chapter.open ? 'opening' : distance < chapter.open + chapter.read ? 'reading' : 'closing';
+        // Only reveal assets once they are exposed inside the TV window.
+        if (expansion > .92 && top < bounds.bottom && top + section.offsetHeight > bounds.top) {
+          assets.forEach(asset => {
+            if (asset.dataset.visible) return;
+            const image = asset.tagName === 'IMG' ? asset : asset.querySelector('img');
+            if (image && !image.complete) return;
+            const rect = asset.getBoundingClientRect();
+            if (rect.top < bounds.bottom - 12 && rect.bottom > bounds.top + 12) asset.dataset.visible = 'true';
+          });
+        }
+      });
+      if (selected !== active) { active = selected; setCurrent(selected); }
+      if (video) {
+        const rect = video.getBoundingClientRect();
+        const visible = !reduced && active === 0 && chapters[0].stage.dataset.phase === 'reading' &&
+          rect.top < bounds.bottom - 60 && rect.bottom > bounds.top + 60;
+        if (visible !== videoVisible) {
+          videoVisible = visible;
+          if (visible) video.play().catch(() => {});
+          else video.pause();
+        }
+      }
+    };
+    const requestUpdate = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const measure = () => {
+      measureFrame = 0;
+      bounds = screen.getBoundingClientRect();
+      root.style.setProperty('--screen-left', `${bounds.left}px`);
+      root.style.setProperty('--screen-top', `${bounds.top}px`);
+      root.style.setProperty('--screen-width', `${bounds.width}px`);
+      root.style.setProperty('--screen-height', `${bounds.height}px`);
+      root.dataset.motion = motion.matches ? 'off' : 'on';
+      chapters.forEach(chapter => {
+        chapter.open = bounds.height * .85;
+        chapter.close = bounds.height * .65;
+        chapter.travel = Math.max(0, chapter.body.scrollHeight - bounds.height);
+        chapter.read = chapter.travel + bounds.height * .3;
+        chapter.section.style.height = motion.matches ? '' : `${bounds.height + chapter.open + chapter.read + chapter.close}px`;
+        if (motion.matches) {
+          chapter.display.style.clipPath = '';
+          chapter.body.style.transform = '';
+          chapter.body.style.opacity = '';
+          chapter.body.inert = false;
+          chapter.preview.inert = false;
+          chapter.preview.style.opacity = '';
+        }
+      });
+      update();
+    };
+    const requestMeasure = () => { if (!measureFrame) measureFrame = requestAnimationFrame(measure); };
+    const resize = new ResizeObserver(requestMeasure);
+    resize.observe(screen);
+    chapters.forEach(chapter => resize.observe(chapter.body));
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    root.addEventListener('load', requestUpdate, true);
+    window.addEventListener('resize', requestMeasure);
+    motion.addEventListener('change', requestMeasure);
+    measure();
+    const target = chapters.find(chapter => `#${chapter.section.id}` === location.hash);
+    if (target) target.section.scrollIntoView({ behavior: 'instant' });
+    return () => {
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(measureFrame);
+      resize.disconnect();
+      window.removeEventListener('scroll', requestUpdate);
+      root.removeEventListener('load', requestUpdate, true);
+      window.removeEventListener('resize', requestMeasure);
+      motion.removeEventListener('change', requestMeasure);
+      video?.pause();
+    };
   }, []);
 
   const nextProject = () => {
-    const next = (current + 1) % projects.length;
-    document.getElementById(projects[next].id)?.scrollIntoView({
+    document.getElementById(projects[(current + 1) % projects.length].id)?.scrollIntoView({
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     });
   };
 
-  return (
-    <main className={`page ${styles.portfolioPage}`} id="portfolio-top">
-      <div className={styles.pageInner}>
-        <header className={styles.pageHeader}>
-          <div>
-            <ScrambleText as="h1" className={`display ${styles.pageTitle}`}>Portfolio</ScrambleText>
+  return <main ref={rootRef} className={styles.portfolioPage} id="portfolio-top" data-own-entrances>
+    <div className={styles.television}>
+      <div className={styles.screenBezel}><div ref={screenRef} className={styles.screenWindow} /></div>
+      <aside className={styles.tuner} aria-label="Portfolio project navigation">
+        <span className={styles.channelReadout} aria-hidden="true">{pad(current + 1)}</span>
+        <button className={styles.dial} onClick={nextProject} aria-label="Scroll to next project"
+          style={{ '--dial-turn': `${current * 40 - 35}deg` }}><span /></button>
+        <nav className={styles.presets} aria-label="Jump to project">
+          {projects.map((project, index) => <a key={project.id} href={`#${project.id}`}
+            aria-current={current === index ? 'location' : undefined}>
+            <span>{pad(index + 1)}</span><span>{project.shortTitle}</span>
+          </a>)}
+        </nav>
+        <div className={styles.speaker} aria-hidden="true" />
+      </aside>
+    </div>
+    <div className={styles.chapters}>
+      {projects.map((project, index) => <section key={project.id} id={project.id} data-project={index}
+        className={styles.chapter} aria-labelledby={`${project.id}-title`}>
+        <div data-stage className={styles.stage}>
+          <div data-preview className={`${styles.preview} ${index % 2 ? styles.previewAlternate : ''}`}>
+            {index === 0 ? <>
+              <h1>Portfolio<span>.</span></h1>
+              <p>Selected works in interface design, branding, illustration, and 3D.</p>
+            </> : <span className={styles.projectNumber}>SELECTED WORK / {pad(index + 1)}</span>}
+            <h2 id={`${project.id}-title`}>{project.title}</h2>
+            {project.category && <p className={styles.category}>{project.category}</p>}
+            <span className={styles.scrollCue}>Scroll to explore <span>↓</span></span>
           </div>
-          <p className={styles.intro}>Selected works of graphic design, branding, 3D modelling, product design, digital drawing.</p>
-        </header>
-
-        <div className={styles.television}>
-          <div className={styles.antenna} aria-hidden="true"><span /><span /></div>
-          <div className={styles.tvBody}>
-            <div className={styles.screenBezel}>
-              <div className={styles.screen}>
-                <div className={styles.projectList}>
-                  {projects.map((project, index) => (
-                    <section key={project.id} id={project.id} data-project={index} className={styles.project} aria-labelledby={`${project.id}-title`}>
-                      <header className={styles.projectHeader}>
-                        <h2 id={`${project.id}-title`}>{project.url ? <>Logo Set for <a className={styles.titleLink} href={project.url} target="_blank" rel="noreferrer">UTMUN.ORG</a></> : project.title}</h2>
-                      </header>
-                      <div className={`${styles.projectMedia} ${styles[project.layout] || ''}`}>
-                        {project.pieces.map((piece, pieceIndex) => <Piece key={piece.id} piece={piece} eager={index === 0 && pieceIndex === 0} />)}
-                      </div>
-                    </section>
-                  ))}
+          <div data-display className={`${styles.projectDisplay} ${project.id === 'homebound' ? styles.homeboundDisplay : ''}`}>
+            <div data-cover className={styles.cover} aria-hidden="true"><Cover project={project} /></div>
+            <div data-body className={styles.projectBody}>
+              {project.id === 'homebound' ? <HomeboundShowcase /> : <div className={styles.projectContent}>
+                <header data-reveal className={styles.projectHeader}>
+                  <span>{pad(index + 1)} / {project.shortTitle}</span>
+                  <h3>{project.title}</h3>
+                  {project.url && <a href={project.url} target="_blank" rel="noreferrer">Visit UTMUN.ORG ↗</a>}
+                </header>
+                <div className={`${styles.projectMedia} ${styles[project.layout] || ''}`}>
+                  {project.pieces.map(piece => <Piece key={piece.id} piece={piece} />)}
                 </div>
-                <footer className={styles.screenFooter}><a href="#portfolio-top">Back to top ↑</a></footer>
-              </div>
+                <p data-reveal className={styles.projectEnd}>Keep scrolling for the next project <span>↓</span></p>
+              </div>}
             </div>
-
-            <aside className={styles.tuner} aria-label="Portfolio project navigation">
-              <div className={styles.tunerInner}>
-                <span className={styles.channelReadout} aria-hidden="true">{pad(current + 1)}</span>
-                <button className={styles.dial} onClick={nextProject} aria-label="Scroll to next project" style={{ '--dial-turn': `${current * 40 - 35}deg` }}><span /></button>
-                <nav className={styles.presets} aria-label="Jump to project">
-                  {projects.map((project, index) => (
-                    <a key={project.id} href={`#${project.id}`} aria-current={current === index ? 'location' : undefined}>
-                      <span>{pad(index + 1)}</span><span>{project.shortTitle}</span>
-                    </a>
-                  ))}
-                </nav>
-                <div className={styles.speaker} aria-hidden="true" />
-              </div>
-            </aside>
           </div>
-          <div className={styles.tvBottom} aria-hidden="true" />
         </div>
-      </div>
-    </main>
-  );
+      </section>)}
+    </div>
+    <footer className={styles.footer}><a href="#homebound">Back to the first project ↑</a></footer>
+  </main>;
 }
