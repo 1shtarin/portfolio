@@ -1,7 +1,8 @@
 'use client';
 
-import { useContext, useLayoutEffect, useRef } from 'react';
+import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { IntroReadyContext } from './HomeIntro';
+import AsciiReveal from './AsciiReveal';
 import { usePathname, useRouter } from 'next/navigation';
 
 export default function PageFade({ children }) {
@@ -11,6 +12,12 @@ export default function PageFade({ children }) {
   const contentRef = useRef(null);
   const animationRef = useRef(null);
   const navigatingRef = useRef(false);
+  const [transition, setTransition] = useState(null);
+  const finishTransition = useCallback(() => {
+    setTransition(null);
+    navigatingRef.current = false;
+    if (contentRef.current) contentRef.current.inert = false;
+  }, []);
 
   useLayoutEffect(() => {
     const content = contentRef.current;
@@ -46,6 +53,11 @@ export default function PageFade({ children }) {
       if (!ready) return;
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       content.style.opacity = '1';
+      if (navigatingRef.current) {
+        if (reduced) finishTransition();
+        else setTransition(current => current && { ...current, playing: true });
+        return;
+      }
       if (pathname !== '/' && !reduced) {
         const selector = 'h1, h2, h3, h4, h5, h6, p, li, a, button, .experience-number';
         const targets = Array.from(content.querySelectorAll(selector))
@@ -88,35 +100,47 @@ export default function PageFade({ children }) {
       observer?.disconnect();
       motion.removeEventListener('change', stopMotion);
     };
-  }, [pathname, ready]);
+  }, [pathname, ready, finishTransition]);
 
-  const navigate = async event => {
+  const navigate = event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = event.target.closest('a[href]');
+    const link = event.target instanceof Element && event.target.closest('a[href]');
     if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
     const url = new URL(link.href, window.location.href);
-    if (url.origin !== window.location.origin || url.pathname === pathname) return;
+    if (url.origin !== window.location.origin ||
+        url.pathname.replace(/\/$/, '') === window.location.pathname.replace(/\/$/, '') ||
+        /\.[^/]+$/.test(url.pathname)) return;
     event.preventDefault();
     if (navigatingRef.current) return;
-    navigatingRef.current = true;
     const content = contentRef.current;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    router.prefetch(url.pathname);
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+    const routePath = basePath && url.pathname.startsWith(`${basePath}/`)
+      ? url.pathname.slice(basePath.length) : url.pathname;
+    const destination = `${routePath}${url.search}${url.hash}`;
+    router.prefetch(destination);
     animationRef.current?.cancel();
-    const animation = content.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: reduced ? 0 : 140,
-      easing: 'ease-in',
-      fill: 'forwards',
-    });
-    animationRef.current = animation;
+    if (!reduced) {
+      const bounds = link.getBoundingClientRect();
+      navigatingRef.current = true;
+      content.inert = true;
+      setTransition({
+        origin: { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 },
+        playing: false,
+      });
+    }
     try {
-      await animation.finished;
-      router.push(`${url.pathname}${url.search}${url.hash}`);
+      router.push(destination);
     } catch {
-      // A history navigation or unmount can supersede an in-flight click.
-      navigatingRef.current = false;
+      finishTransition();
+      window.location.assign(url.href);
     }
   };
 
-  return <div ref={contentRef} onClickCapture={navigate}>{children}</div>;
+  return <>
+    <div ref={contentRef} onClickCapture={navigate}>{children}</div>
+    {transition && <div className="page-reveal" aria-hidden="true">
+      <AsciiReveal origin={transition.origin} playing={transition.playing} onComplete={finishTransition} />
+    </div>}
+  </>;
 }

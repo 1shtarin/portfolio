@@ -3,8 +3,10 @@
 import { useLayoutEffect, useRef } from 'react';
 
 // A grid of cleared character cells forms the circular opening.
-export default function AsciiReveal({ onComplete }) {
+export default function AsciiReveal({ onComplete, origin, playing = true }) {
   const canvasRef = useRef(null);
+  const originX = origin?.x;
+  const originY = origin?.y;
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
@@ -36,10 +38,10 @@ export default function AsciiReveal({ onComplete }) {
     const start = performance.now();
 
     const draw = now => {
-      const progress = Math.min((now - start) / 1000, 1);
+      const progress = playing ? Math.min((now - start) / 1000, 1) : 0;
       const eased = progress * progress * (3 - 2 * progress);
-      const cx = width / 2;
-      const cy = height / 2;
+      const cx = Math.max(0, Math.min(width, originX ?? width / 2));
+      const cy = Math.max(0, Math.min(height, originY ?? height / 2));
       const radius = eased * (Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy)) + band * 2);
       context.fillStyle = '#fff';
       context.fillRect(0, 0, width, height);
@@ -58,8 +60,10 @@ export default function AsciiReveal({ onComplete }) {
         }
       }
 
-      if (progress < 1) frame = requestAnimationFrame(draw);
-      else onComplete(true);
+      if (playing) {
+        if (progress < 1) frame = requestAnimationFrame(draw);
+        else onComplete(true);
+      }
     };
     draw(start);
 
@@ -67,7 +71,7 @@ export default function AsciiReveal({ onComplete }) {
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
     };
-  }, [onComplete]);
+  }, [onComplete, originX, originY, playing]);
 
   return <canvas ref={canvasRef} className="home-intro__reveal" aria-hidden="true" />;
 }

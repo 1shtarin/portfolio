@@ -99,6 +99,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .home-intro--leaving { background: transparent; }
 .home-intro__reveal { position: absolute; inset: 0; width: 100%; height: 100%; }
+.page-reveal { position: fixed; inset: 0; z-index: 100; touch-action: none; }
 .home-intro__visual {
   position: relative; width: min(94vw, 1100px); height: clamp(180px, 32vw, 360px);
 }
