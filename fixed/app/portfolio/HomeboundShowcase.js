@@ -19,7 +19,8 @@ export function HomeboundCover() {
 }
 
 export default function HomeboundShowcase() {
-  return <div className={styles.homeboundBoard} style={{ backgroundImage: `url("${homeboundPath('background.webp')}")` }}>
+  return <div className={styles.homeboundBoard}>
+    <div className={styles.homeboundBackdrop} aria-hidden="true" style={{ backgroundImage: `url("${homeboundPath('background.webp')}")` }} />
     <header className={styles.homeboundIdentity}>
       <Asset name="icon" alt="HomeBound house icon" className={styles.homeboundIcon} eager />
       <h3><Asset name="title" alt="HomeBound Demo" eager /></h3>
