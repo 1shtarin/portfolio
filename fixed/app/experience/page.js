@@ -4,10 +4,9 @@ export const metadata = { title: 'Experience | Kaixin Elliot Zhou' };
 
 
 const experiences = [
-  { title: 'Marketing and Communications Intern', years: 'June 2026 - August 2026', company: 'HICOOL', location: 'Shunyi, Beijing', bullets: [
+  { title: 'Product Design Intern', years: 'June 2026 - August 2026', company: 'HICOOL', location: 'Shunyi, Beijing', bullets: [
     "Designed graphics in Adobe Photoshop for the company's blog posts and social media channels, supporting marketing efforts for Hicool’s annual Global Entrepreneurship Summit that draws attendees from 160+ countries across 6 continents",
-    "Collaborated with a team to analyze marketing data and craft social media campaigns ",
-        "Worked in a team to film interviews and advertisements promoting the summit",
+    "Collected and analyzed UX data from tests and surveys to prototype new design solutions based on research results",
   ] },
   { title: 'Assistant-Secretary-General of Design & Branding', years: 'June 2026 - Present', company: 'University of Toronto Model United Nations', location: 'Toronto, Ontario', bullets: [
   "Designed conference signage in Figma, Adobe Illustrator, and Adobe Photoshop",
